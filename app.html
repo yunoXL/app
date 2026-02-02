@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Flow - Central</title>
+    
+    <meta name="theme-color" content="#101424">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/5511/5511391.png">
+    <link rel="manifest" id="manifest-placeholder">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg: #101424;
+            --card-bg: #1c243c;
+            --primary: #6366f1;
+            --success: #00d084;
+            --danger: #ff4d4d;
+            --warning: #ffb800;
+            --text-main: #ffffff;
+            --text-secondary: #8e99af;
+        }
+
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background-color: var(--bg); 
+            color: var(--text-main); 
+            margin: 0; padding: 0; 
+            user-select: none;
+            -webkit-tap-highlight-color: transparent; 
+        }
+
+        .page { display: none; min-height: 100vh; padding: 20px; box-sizing: border-box; position: relative; }
+        .page.active { display: block; }
+
+        /* HOME */
+        .months-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; }
+        .month-card { background: var(--card-bg); padding: 15px 10px; border-radius: 18px; text-align: center; cursor: pointer; border: 1px solid transparent; }
+
+        .quick-access { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 25px; }
+        .access-card { background: var(--card-bg); border-radius: 20px; padding: 20px; text-align: center; border: 2px solid transparent; cursor: pointer; }
+        .access-card.card-limit { border-color: var(--warning); }
+        .access-card.investments { border-color: #3b82f6; }
+        .access-label { font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 8px; color: var(--text-secondary); }
+
+        /* DETALHES */
+        .summary-header { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0; }
+        .mini-card { background: var(--card-bg); padding: 12px 5px; border-radius: 15px; text-align: center; border-bottom: 3px solid transparent; }
+        .chart-box { background: var(--card-bg); border-radius: 20px; padding: 20px; margin-bottom: 20px; height: 180px; display: flex; justify-content: center; position: relative; }
+        .chart-label { position: absolute; top: 55%; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
+        .fab-popup { position: fixed; bottom: 30px; right: 25px; background: var(--success); color: white; border: none; width: 60px; height: 60px; border-radius: 50%; font-size: 30px; font-weight: bold; box-shadow: 0 4px 15px rgba(0,0,0,0.4); cursor: pointer; z-index: 100; }
+
+        /* FORMULÁRIOS / LISTAS */
+        .input-styled { background: var(--card-bg); border: 1px solid #2d3748; border-radius: 12px; padding: 15px; color: white; width: 100%; box-sizing: border-box; margin-top: 10px; font-size: 1rem; }
+        .type-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 15px 0; }
+        .type-item { background: var(--card-bg); padding: 12px 5px; border-radius: 12px; text-align: center; cursor: pointer; border: 2px solid transparent; font-size: 0.6rem; }
+        .type-item.active-sel { border-color: var(--primary); background: rgba(99, 102, 241, 0.1); }
+        .trans-item { background: var(--card-bg); padding: 15px; border-radius: 15px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+
+        /* BOTÕES */
+        .btn-mini { background: rgba(255,255,255,0.1); border: 1px solid var(--text-secondary); color: white; padding: 4px 10px; border-radius: 6px; font-size: 0.7rem; cursor: pointer; }
+
+        .limit-box { background: linear-gradient(135deg, #1c243c, #252d4a); padding: 25px; border-radius: 20px; margin: 20px 0; border: 1px solid #2d3748; }
+        .progress-bar { height: 10px; background: #2d3748; border-radius: 5px; margin: 15px 0; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--warning); width: 0%; transition: 0.5s; }
+    </style>
+</head>
+<body>
+
+    <div id="screen-home" class="page active">
+        <header style="display: flex; justify-content: space-between; align-items: center;">
+            <h1 style="margin:0">Flow 🌊</h1>
+            <span style="color: var(--text-secondary)">2026</span>
+        </header>
+        <div class="months-grid" id="months-grid"></div>
+        <div class="quick-access">
+            <div class="access-card card-limit" onclick="navigateTo('screen-card')">
+                <span class="access-label">💳 Cartão</span>
+                <b id="home-card-total">R$ 0</b>
+            </div>
+            <div class="access-card investments" onclick="navigateTo('screen-inv')">
+                <span class="access-label">📈 Patrimônio</span>
+                <b id="home-inv-total">R$ 0</b>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-detail" class="page">
+        <button onclick="navigateTo('screen-home')" style="background:none; border:none; color:white; font-size:1.5rem;">←</button>
+        <h2 id="detail-title">Mês</h2>
+        <div class="summary-header">
+            <div class="mini-card" style="border-color:var(--success);"><span style="color:var(--success)">💰 Receitas</span><b id="sum-in">R$ 0</b></div>
+            <div class="mini-card" style="border-color:var(--danger);"><span style="color:var(--danger)">💸 Despesas</span><b id="sum-out">R$ 0</b></div>
+            <div class="mini-card"><span>⚖️ Saldo</span><b id="sum-bal">R$ 0</b></div>
+        </div>
+        <div class="chart-box">
+            <canvas id="monthChart"></canvas>
+            <div class="chart-label"><small id="chart-percent" style="color:var(--text-secondary)">0%</small></div>
+        </div>
+        <button class="fab-popup" onclick="navigateTo('screen-add')">+</button>
+        <div id="trans-list" style="padding-bottom: 80px;"></div>
+    </div>
+
+    <div id="screen-add" class="page">
+        <button onclick="navigateTo('screen-detail')" style="background:none; border:none; color:white; font-size:1.5rem;">✕</button>
+        <h3>📝 Novo Lançamento</h3>
+        <div class="type-grid">
+            <div class="type-item" id="t-in" onclick="setType('in')">💰<br>Receita</div>
+            <div class="type-item" id="t-out" onclick="setType('out')">💸<br>Despesa</div>
+            <div class="type-item" id="t-card" onclick="setType('card')">💳<br>Cartão</div>
+            <div class="type-item" id="t-inv" onclick="setType('inv')">🚀<br>Invest.</div>
+        </div>
+        <input type="number" id="v-val" class="input-styled" placeholder="Valor (R$)" inputmode="decimal">
+        <div id="extra-fields"></div>
+        <input type="text" id="v-desc" class="input-styled" placeholder="Descrição">
+        <button onclick="save()" style="background:var(--success); border:none; width:100%; padding:18px; border-radius:12px; color:white; font-weight:bold; margin-top:20px;">Confirmar ✅</button>
+    </div>
+
+    <div id="screen-card" class="page">
+        <button onclick="navigateTo('screen-home')" style="background:none; border:none; color:white; font-size:1.5rem;">←</button>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2>💳 Cartão</h2>
+            <button class="btn-mini" onclick="changeLimit()">⚙️ Ajustar Limite</button>
+        </div>
+        <div class="limit-box">
+            <span>Fatura total</span>
+            <h1 id="card-used" style="margin:10px 0;">R$ 0</h1>
+            <div class="progress-bar"><div id="limit-bar" class="progress-fill"></div></div>
+            <small>Limite Disponível: <b id="card-total">R$ 0</b></small>
+        </div>
+        <div id="card-trans-list"></div>
+    </div>
+
+    <div id="screen-inv" class="page">
+        <button onclick="navigateTo('screen-home')" style="background:none; border:none; color:white; font-size:1.5rem;">←</button>
+        <h2>📈 Patrimônio</h2>
+        <div class="limit-box" style="border-color:#3b82f6">
+            <span>Total em Ativos</span>
+            <h1 id="inv-total-page" style="margin:10px 0; color:#60a5fa">R$ 0</h1>
+        </div>
+        <div id="inv-list"></div>
+    </div>
+
+    <script>
+        // --- LOGICA PWA (PARA APARECER "INSTALAR") ---
+        const manifest = { "name": "Flow Finanças", "short_name": "Flow", "start_url": ".", "display": "standalone", "background_color": "#101424", "theme_color": "#101424", "icons": [{ "src": "https://cdn-icons-png.flaticon.com/512/5511/5511391.png", "sizes": "512x512", "type": "image/png" }] };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+        document.getElementById('manifest-placeholder').setAttribute('href', URL.createObjectURL(manifestBlob));
+
+        // Registra um Service Worker falso para ativar o modo PWA
+        if ('serviceWorker' in navigator) {
+            const sw = 'self.addEventListener("fetch", (e) => {});';
+            const blob = new Blob([sw], {type: 'text/javascript'});
+            const url = URL.createObjectURL(blob);
+            navigator.serviceWorker.register(url);
+        }
+
+        // --- LÓGICA DO SISTEMA ---
+        const months = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+        let db = JSON.parse(localStorage.getItem('flow_db')) || {};
+        let cardLimit = parseFloat(localStorage.getItem('flow_limit')) || 3000;
+        let currentMonth = months[new Date().getMonth()];
+        let selectedType = 'out';
+        let myChart = null;
+
+        function navigateTo(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(id === 'screen-home') renderHome();
+            if(id === 'screen-detail') renderMonthDetails();
+            if(id === 'screen-card') renderCardScreen();
+            if(id === 'screen-inv') renderInvScreen();
+        }
+
+        // --- FUNÇÃO PARA ALTERAR LIMITE (RESTAURADA) ---
+        function changeLimit() {
+            let n = prompt("Qual o seu limite total de cartão?", cardLimit);
+            if(n !== null && !isNaN(n) && n > 0) {
+                cardLimit = parseFloat(n);
+                localStorage.setItem('flow_limit', cardLimit);
+                renderCardScreen();
+            }
+        }
+
+        function renderMonthDetails() {
+            document.getElementById('detail-title').innerText = `📅 ${currentMonth}`;
+            const list = document.getElementById('trans-list'); list.innerHTML = '';
+            let tin = 0, tout = 0;
+            (db[currentMonth] || []).forEach(t => {
+                if(t.type === 'in') tin += t.val; else tout += t.val;
+                list.innerHTML += `<div class="trans-item"><span>${t.desc}</span><b style="color:${t.type==='in'?'var(--success)':'var(--danger)'}">R$ ${t.val.toFixed(2)}</b></div>`;
+            });
+
+            document.getElementById('sum-in').innerText = `R$ ${tin.toFixed(0)}`;
+            document.getElementById('sum-out').innerText = `R$ ${tout.toFixed(0)}`;
+            document.getElementById('sum-bal').innerText = `R$ ${(tin-tout).toFixed(0)}`;
+
+            let perc = tin > 0 ? Math.round((tout / tin) * 100) : (tout > 0 ? 100 : 0);
+            document.getElementById('chart-percent').innerText = perc + "% gasto";
+            
+            let sobra = Math.max(0, tin - tout);
+            const ctx = document.getElementById('monthChart').getContext('2d');
+            if(myChart) myChart.destroy();
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: { datasets: [{ data: [sobra || (tin === 0 && tout === 0 ? 1 : 0), tout], backgroundColor: ['#00d084', '#ff4d4d'], borderWidth: 0 }] },
+                options: { cutout: '80%', maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+        }
+
+        function setType(t) {
+            selectedType = t;
+            document.querySelectorAll('.type-item').forEach(el => el.classList.remove('active-sel'));
+            document.getElementById('t-'+t).classList.add('active-sel');
+            const extra = document.getElementById('extra-fields'); extra.innerHTML = '';
+            if(t === 'card') extra.innerHTML = `<input type="number" id="v-parc" class="input-styled" placeholder="Nº de Parcelas" value="1">`;
+            else if(t === 'inv') extra.innerHTML = `<input type="number" id="v-qty" class="input-styled" placeholder="Qtd de Cotas" value="1">`;
+        }
+
+        function save() {
+            let val = parseFloat(document.getElementById('v-val').value);
+            const desc = document.getElementById('v-desc').value;
+            if(!val || !desc) return;
+            if(selectedType === 'card') {
+                const p = parseInt(document.getElementById('v-parc').value) || 1;
+                for(let i=0; i<p; i++) {
+                    let mName = months[(months.indexOf(currentMonth) + i) % 12];
+                    if(!db[mName]) db[mName] = [];
+                    db[mName].push({ desc: `${desc} (${i+1}/${p})`, val: val/p, type: 'out', isCard: true });
+                }
+            } else if(selectedType === 'inv') {
+                const q = parseFloat(document.getElementById('v-qty').value) || 1;
+                if(!db[currentMonth]) db[currentMonth] = [];
+                db[currentMonth].push({ desc: `${desc} (${q}x)`, val: val*q, type: 'out', isInv: true });
+            } else {
+                if(!db[currentMonth]) db[currentMonth] = [];
+                db[currentMonth].push({ desc, val, type: selectedType });
+            }
+            localStorage.setItem('flow_db', JSON.stringify(db));
+            navigateTo('screen-detail');
+        }
+
+        function renderHome() {
+            const grid = document.getElementById('months-grid'); grid.innerHTML = '';
+            let tCard = 0, tInv = 0;
+            months.forEach(m => {
+                let mData = db[m] || [];
+                let bal = mData.reduce((acc, t) => t.type === 'in' ? acc + t.val : acc - t.val, 0);
+                mData.forEach(t => { if(t.isCard) tCard += t.val; if(t.isInv) tInv += t.val; });
+                grid.innerHTML += `<div class="month-card" onclick="openMonth('${m}')"><small>${m.substring(0,3)}</small><b style="display:block; color:${bal >= 0 ? 'var(--success)' : 'var(--danger)'}">R$ ${bal.toFixed(0)}</b></div>`;
+            });
+            document.getElementById('home-card-total').innerText = `R$ ${tCard.toFixed(0)}`;
+            document.getElementById('home-inv-total').innerText = `R$ ${tInv.toFixed(0)}`;
+        }
+
+        function renderCardScreen() {
+            const list = document.getElementById('card-trans-list'); list.innerHTML = '';
+            let used = 0;
+            months.forEach(m => { (db[m] || []).filter(t => t.isCard).forEach(t => { used += t.val; list.innerHTML += `<div class="trans-item"><div><b>${t.desc}</b><br><small>${m}</small></div><b>R$ ${t.val.toFixed(2)}</b></div>`; }); });
+            document.getElementById('card-used').innerText = `R$ ${used.toFixed(2)}`;
+            document.getElementById('card-total').innerText = `R$ ${cardLimit.toFixed(0)}`;
+            document.getElementById('limit-bar').style.width = Math.min((used/cardLimit)*100, 100) + '%';
+        }
+
+        function renderInvScreen() {
+            const list = document.getElementById('inv-list'); list.innerHTML = '';
+            let total = 0;
+            months.forEach(m => { (db[m] || []).filter(t => t.isInv).forEach(t => { total += t.val; list.innerHTML += `<div class="trans-item"><div><b>${t.desc}</b><br><small>${m}</small></div><b style="color:#3b82f6">R$ ${t.val.toFixed(2)}</b></div>`; }); });
+            document.getElementById('inv-total-page').innerText = `R$ ${total.toFixed(2)}`;
+        }
+
+        function openMonth(m) { currentMonth = m; navigateTo('screen-detail'); }
+        window.onload = renderHome;
+    </script>
+</body>
+</html>
